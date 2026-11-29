@@ -1,14 +1,14 @@
-CC = x86_64-w64-mingw32-gcc
-CFLAGS = -O0 -Wall -Wextra -fno-stack-protector
+CXX = x86_64-w64-mingw32-g++
+CXXFLAGS = -O0 -Wall -Wextra -fno-stack-protector
 LDFLAGS = -Wl,--no-dynamicbase,--no-nxcompat,--image-base,0x140000000
 
 all: vuln.exe exploit.exe
 
-vuln.exe: vuln.c
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $<
+vuln.exe: vuln.cpp
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $<
 
-exploit.exe: exploit.c
-	$(CC) -O2 -Wall -Wextra -o $@ $<
+exploit.exe: exploit.cpp
+	$(CXX) -O2 -Wall -Wextra -o $@ $<
 
 run: all
 	./exploit.exe

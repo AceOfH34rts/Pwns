@@ -1,14 +1,12 @@
 # LeftOvers
 
-Heap use-after-free. A function-pointer chunk is freed, reallocated, and overwritten with the address of `updated`. The stale pointer then calls `updated`, which sets the status to 42.
+C++ use-after-free demo. A function-pointer chunk is freed, reallocated, and overwritten with the address of `updated`; the stale pointer then calls through that address.
 
-Build and run from an MSYS2 shell in an isolated Windows x64 VM:
+Build from an MSYS2 shell in an isolated Windows x64 VM:
 
 ```
 make
 ./exploit.exe
 ```
 
-Expected output: `status updated`, with exit status 42.
-
-Constant for this exact build: `updated` at `0x1400014a1`.
+Constant in this build: `updated` at `0x1400014a1`.
