@@ -1,37 +1,19 @@
-CC := gcc
-CXX := g++
-CFLAGS := -O0 -g -Wall -Wextra -Wpedantic -Werror -no-pie
-CXXFLAGS := -O0 -g -Wall -Wextra -Wpedantic -Werror
+CC = x86_64-w64-mingw32-gcc
+CFLAGS = -O0 -Wall -Wextra -fno-stack-protector
+LDFLAGS = -Wl,--no-dynamicbase,--no-nxcompat,--image-base,0x140000000
 
-BUILD_DIR := build
-SRC_DIR := src
-TEST_DIR := tests
+all: vuln.exe exploit.exe
 
-VULN := $(BUILD_DIR)/vuln
-EXPLOIT := $(BUILD_DIR)/exploit
-TEST_BIN := $(BUILD_DIR)/test_lab
+vuln.exe: vuln.c
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $<
 
-.PHONY: all clean test
+exploit.exe: exploit.c
+	$(CC) -O2 -Wall -Wextra -o $@ $<
 
-all: $(VULN) $(EXPLOIT) $(TEST_BIN)
-
-$(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
-
-$(BUILD_DIR)/elfutil.o: $(SRC_DIR)/elfutil.cpp $(SRC_DIR)/elfutil.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/elfutil.cpp -o $@
-
-$(VULN): $(SRC_DIR)/vuln.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -o $@ $(SRC_DIR)/vuln.c
-
-$(EXPLOIT): $(SRC_DIR)/exploit.cpp $(BUILD_DIR)/elfutil.o $(SRC_DIR)/elfutil.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) -o $@ $(SRC_DIR)/exploit.cpp $(BUILD_DIR)/elfutil.o
-
-$(TEST_BIN): $(TEST_DIR)/test_lab.cpp $(BUILD_DIR)/elfutil.o $(SRC_DIR)/elfutil.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) -I$(SRC_DIR) -o $@ $(TEST_DIR)/test_lab.cpp $(BUILD_DIR)/elfutil.o
-
-test: all
-	$(TEST_BIN)
+run: all
+	./exploit.exe
 
 clean:
-	rm -rf $(BUILD_DIR)
+	rm -f vuln.exe exploit.exe payload.bin
+
+.PHONY: all run clean

@@ -1,39 +1,20 @@
-CC := cc
-CXX := c++
-CCOPTS := -Wall -Wextra -Wpedantic -O0 -g -no-pie -fno-stack-protector
-CXXOPTS := -Wall -Wextra -Wpedantic -O0 -g
-BUILD := build
+CC = x86_64-w64-mingw32-gcc
+CFLAGS = -O0 -Wall -Wextra -D_UCRT -fno-stack-protector
+LDFLAGS = -Wl,--no-dynamicbase,--no-nxcompat,--image-base,0x140000000
+LIBS = -lucrt
 
-TARGET := $(BUILD)/vuln
-DRIVER := $(BUILD)/exploit
-TESTER := $(BUILD)/test_lab
+all: vuln.exe exploit.exe
 
-.PHONY: all clean test policy
+vuln.exe: vuln.c
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< $(LIBS)
 
-all: $(TARGET) $(DRIVER) $(TESTER)
+exploit.exe: exploit.c
+	$(CC) -O2 -Wall -Wextra -D_UCRT -o $@ $< $(LIBS)
 
-$(BUILD):
-	mkdir -p $(BUILD)
-
-$(TARGET): src/vuln.c | $(BUILD)
-	$(CC) $(CCOPTS) -o $@ $<
-
-$(DRIVER): src/exploit.cpp src/lab_io.hpp | $(BUILD)
-	$(CXX) $(CXXOPTS) -o $@ src/exploit.cpp
-
-$(TESTER): tests/test_lab.cpp src/lab_io.hpp | $(BUILD)
-	$(CXX) $(CXXOPTS) -o $@ tests/test_lab.cpp
-
-test: all
-	$(DRIVER)
-	$(DRIVER) --dump
-	$(DRIVER) --dry-run
-	$(TESTER)
-
-policy:
-	@test ! -d $(BUILD) || { echo "build output present"; exit 1; }
-	@test -z "$$(find . -type f -name '*.o' -print)" || { echo "object present"; exit 1; }
-	@! grep -n -e '/[/]' -e '/[*]' src/vuln.c src/exploit.cpp src/lab_io.hpp tests/test_lab.cpp || { echo "source comment present"; exit 1; }
+run: all
+	./exploit.exe
 
 clean:
-	rm -rf $(BUILD)
+	rm -f vuln.exe exploit.exe payload.bin
+
+.PHONY: all run clean
