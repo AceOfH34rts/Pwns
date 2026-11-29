@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - SomeOverFlow
+          - LeftOvers
+          - StringsGoDeep
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential mingw-w64 file
+
+      - name: Build
+        working-directory: ${{ matrix.project }}
+        run: |
+          make clean
+          make all
+
+      - name: Test
+        working-directory: ${{ matrix.project }}
+        run: make test
+
+      - name: Relay path
+        if: matrix.project == 'SomeOverFlow'
+        working-directory: ${{ matrix.project }}
+        run: make test-remote
+
+      - name: Binary checks
+        if: matrix.project == 'SomeOverFlow'
+        working-directory: ${{ matrix.project }}
+        run: file build/vuln_x86.exe build/vuln_x64.exe build/exploit_x64.exe
+
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Source-only check
+        run: |
+          if find . -path ./.git -prune -o -path ./.github -prune -o -type f \
+              \( -name '*.py' -o -name '*.js' -o -name '*.ts' -o -name '*.sh' \) -print -quit | grep -q .; then
+            echo "unexpected non-C/C++ source file" >&2
+            exit 1
+          fi
+
+      - name: Build mode check
+        run: |
+          if find . -path ./.git -prune -o -path ./.github -prune -o -type f \
+              \( -name 'Makefile' -o -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) \
+              -print0 | xargs -0 grep -n -- '-st''d='; then
+            echo "explicit language mode detected" >&2
+            exit 1
+          fi
+
+      - name: Source comment check
+        run: |
+          if find . -path ./.git -prune -o -path ./.github -prune -o -type f \
+              \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) \
+              -print0 | xargs -0 grep -nE '^[[:space:]]*(//|/\*|\*($|[ /]))'; then
+            echo "comment found in source" >&2
+            exit 1
+          fi
+
+      - name: Secret pattern check
+        run: |
+          if grep -RInE --exclude-dir=.git --exclude-dir=.github --exclude-dir=build \
+              'BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|session\.jwt|cookies\.txt|\.ovpn|172\.21\.' .; then
+            echo "secret-like material found" >&2
+            exit 1
+          fi

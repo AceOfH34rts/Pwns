@@ -1,0 +1,17 @@
+# Build artefacts: publish source only.
+build/
+*.o
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.idb
+*.exp
+*.lib
+*.a
+*.so
+
+# Local experiment files.
+pattern.bin
+*.log
+.DS_Store
